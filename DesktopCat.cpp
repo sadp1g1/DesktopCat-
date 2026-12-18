@@ -13,6 +13,10 @@ constexpr double walkSpeed = 45;
 constexpr double runSpeed = 190;
 constexpr double gravity = 1800;
 constexpr double taskbarSnapDistance = 40;
+constexpr double shakeDistance = 22;
+constexpr size_t shakeTurns = 3;
+constexpr double shakeWindow = 1;
+constexpr double pounceTime = 0.38;
 constexpr int spriteW = 44;
 constexpr int spriteH = 32;
 constexpr int padX = 12;
@@ -24,7 +28,7 @@ constexpr int canvasH = spriteH + padTop;
 struct Color { char symbol; uint32_t rgb; };
 struct Palette { const Color* colors; int count; };
 struct Layer { int x, y, w, h; const char* pixels; };
-enum class Eyes { open, closed, happy };
+enum class Eyes { open, closed, happy, wide };
 struct Frame { const Layer* body; const Layer* scarf; int scarfX, scarfY, headX, headY; Eyes eyes; };
 struct Animation { const Frame* frames; int count; };
 struct Coat { const wchar_t* name; Palette palette; };
@@ -149,6 +153,48 @@ static const Layer headHappy = {-11, -8, 23, 17,
     "kggggbbbgggggggbbbqgggk"
     "kgggbgggbgggggbgggbgggk"
     ".kgggggggwwpwwgggggggk."
+    ".kppggggwwwbwwwggggppk."
+    "..kggggwwwbwbwwwggggk.."
+    "...kggggwwwwwwwggggk..."
+    "....kggggwwwwwggggk...."
+    ".....kkgggggggggkk....."
+    ".......kkkkkkkkk......."};
+
+static const Layer headWideEars = {-11, -12, 23, 21,
+    ".....k...........k....."
+    "....kgk.........kqk...."
+    "...kgggk.......kqqqk..."
+    "..kggpggk.....kqqpqqk.."
+    "..kggpggkkkkkkkqqpqqk.."
+    ".kggpppgggdgdqqqpppqqk."
+    ".kggpgggggdgdqqqqqpqqk."
+    ".kggggggggdgdqqqqqqqqk."
+    "..kggggggggggqqqqqqqk.."
+    ".kgggiiigggggqqiiiqqqk."
+    ".kggihhuigggggihhuiqqk."
+    "kgggihhuigggggihhuiqqqk"
+    "kgggiuuuigggggiuuuigggk"
+    "kgggiuuhigggggiuuhigggk"
+    ".kgggiiigwwpwwgiiigggk."
+    ".kppggggwwwbwwwggggppk."
+    "..kggggwwwbwbwwwggggk.."
+    "...kggggwwwwwwwggggk..."
+    "....kggggwwwwwggggk...."
+    ".....kkgggggggggkk....."
+    ".......kkkkkkkkk......."};
+
+static const Layer headWide = {-11, -8, 23, 17,
+    ".......kkkkkkkkk......."
+    ".....kkgggdgdqqqkk....."
+    "....kgggggdgdqqqqqk...."
+    "...kggggggdgdqqqqqqk..."
+    "..kggggggggggqqqqqqqk.."
+    ".kgggiiigggggqqiiiqqqk."
+    ".kggihhuigggggihhuiqqk."
+    "kgggihhuigggggihhuiqqqk"
+    "kgggiuuuigggggiuuuigggk"
+    "kgggiuuhigggggiuuhigggk"
+    ".kgggiiigwwpwwgiiigggk."
     ".kppggggwwwbwwwggggppk."
     "..kggggwwwbwbwwwggggk.."
     "...kggggwwwwwwwggggk..."
@@ -341,6 +387,157 @@ static const Layer heldBody0 = {8, 14, 25, 18,
     "...kgggddkggggkgkggggk..."
     "....kddddkwwwwkkkwwwwk..."
     ".....kkkkkkkkk...kkkk...."};
+
+static const Layer stalkBody0 = {5, 4, 36, 28,
+    ".......kkk.........................."
+    "......kwwwk........................."
+    ".....kwwwwk........................."
+    "....kwwwwwk........................."
+    "...kwwwwwk.........................."
+    "..kgwwwwk..........................."
+    ".kggwwwk............................"
+    ".kggggk............................."
+    "kdggggk............................."
+    "kdgggk.............................."
+    "kdgggk..k..........................."
+    "kdddkkkkgkkk........................"
+    "kggkkgqqqgggkk......................"
+    "kgkgqqqqqqqgggk....................."
+    ".kggqqqqqqqggggk...................."
+    ".kgqqqqqqqqqgggk...................."
+    "kgggqqqqqqqgggggkkkkkk.............."
+    "kgggqqqqqqqgggggggggggkk............"
+    "kgggggqqqgggggggggggggggk..........."
+    "kggggggggggggggggggggggggk.........."
+    "kggggggggggggggggggggggggk.........."
+    ".kggggggggggggggggggggkkkkkkkkk....."
+    ".kgggkkkkggggggggggggkgggggggggkkkk."
+    "..kgkggggkgggggggggggkgggggggwwwwwwk"
+    "...kkggggkgggggggggggkgggggggwwwwwwk"
+    "....kggggkgggggggggggkgggggggwwwwwwk"
+    "....kwwwwkkkkkkgkkkkkkkkkkkggwwwwwwk"
+    ".....kkkk......k......kkkk.kkkkkkkk."};
+
+static const Layer stalkBody1 = {1, 4, 40, 28,
+    ".kkk...................................."
+    "kwwwk..................................."
+    "kwwwk..................................."
+    "kwwwk..................................."
+    "kwwwk..................................."
+    "kwwwk..................................."
+    "kwwwgk.................................."
+    "kggggk.................................."
+    "kggggk.................................."
+    ".kgggdk................................."
+    ".kgggdk...k............................."
+    ".kddddgkkkgkkk.........................."
+    "..kggkkgqqqgggkk........................"
+    "..kgkgqqqqqqqgggk......................."
+    "...kggqqqqqqqggggk......................"
+    "...kgqqqqqqqqqgggk.k...................."
+    "..kgggqqqqqqqgggggkgkkkkkk.............."
+    "..kgggqqqqqqqgggggggggggggkk............"
+    "..kgggggqqqgggggggggggggggggk..........."
+    "..kggggggggggggggggggggggggggk.........."
+    "..kggggggggggggggggggggggggggk.........."
+    "...kggggggggggggggggggggggkkkkkkkkk....."
+    "...kgggkkkkggggggggggggggkgggggggggkkkk."
+    "....kgkggggkgggggggggggggkgggggggwwwwwwk"
+    ".....kkggggkgggggggggggggkgggggggwwwwwwk"
+    "......kggggkkggggggggggggkgggggggwwwwwwk"
+    "......kwwwwk.kkkkkkgkkkkkkkkkkkggwwwwwwk"
+    ".......kkkk........k......kkkk.kkkkkkkk."};
+
+static const Layer pounceBody0 = {1, 12, 43, 20,
+    ".kkk......................................."
+    "kwwwk......................................"
+    "kwwwk..........kkkkkkk..............kkkkk.."
+    "kwwwk........kkgggggggkk.......kkkkkwwwwwk."
+    "kwwwdk......kgggggggggggk...kkkdddwwwwwwwk."
+    "kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk."
+    "kwwwdk..kkqqqqggggggggggggkdddddddwwwwwwwk."
+    ".kggggkkqqqqqqqgggggggggggkddddkkkkkkkkkkk."
+    ".kggggkqqqqqqqqqggggggggkkkkkkkggggwwwwwwwk"
+    ".kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk"
+    "..kddkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk"
+    "...kgkgggggqggwwwwwwwwwkgggggggggggwwwwwwwk"
+    "....kkgggggggkkkkkwwwwwkggggggggggkkkkkkkk."
+    "....kkgggggkkgggggkwwwkkkkkkkkkkkk........."
+    "...kwwkgkkkgggggggkkkk....................."
+    "..kwwwwkwwwwwgggggk........................"
+    "..kwwwkwwwwwwgggggk........................"
+    "..kwwwkwwwwwwggggk........................."
+    "..kwwwkwwwwwwgkkk.........................."
+    "...kkkkwwwwwkk............................."};
+
+static const Layer pounceBody1 = {1, 13, 43, 19,
+    "....................................kkkkk.."
+    ".kkk...........kkkkkkk...........kkkwwwwwk."
+    "kwwwk........kkgggggggkk......kkkdwwwwwwwk."
+    "kwwwk.......kgggggggggggk...kkddddwwwwwwwk."
+    "kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk."
+    "kwwwdk..kkqqqqggggggggggggkdddddddwkkkkkkk."
+    "kwwwdk.kqqqqqqqgggggggggggkkkkkkkkkwwwwwwwk"
+    ".kggggkqqqqqqqqqggggggggkkkggggggggwwwwwwwk"
+    ".kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk"
+    "..kggkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk"
+    "...kgkgggggqggwwwwwwwwwkgggggggggggwwwwkkk."
+    "....kkgggggggkkkkkwwwwwkgggggggkkkkkkkk...."
+    ".....kgggggkkgggggkwwwkkkkkkkkk............"
+    "....kkkgkkkgggggggkkkk....................."
+    "...kwwwkwwwwwgggggk........................"
+    "..kwwwkwwwwwwgggggk........................"
+    "..kwwwkwwwwwwggggk........................."
+    "..kwwwkwwwwwwgkkk.........................."
+    "..kwwwkwwwwwkk............................."};
+
+static const Layer swatBody0 = {4, 9, 38, 23,
+    "................................kkkkk."
+    "...............................kwwwwwk"
+    "..............................kkwwwwwk"
+    "............................kkwwwwwwwk"
+    ".................k.........kggwwwwwwwk"
+    "...............kkgkk......kgggwwwwwwk."
+    "..............kgggggk...kkggggwwwwwk.."
+    ".............kgggggggk.kggggggggggk..."
+    "............kgggggggggkkggggggggkk...."
+    "...........kgggggwwggkggggggggkk......"
+    "...........kggggwwwwkgggggggggk......."
+    "...........kgggwwwwwkgggggggkk........"
+    ".kkk.......kgggwwwwwkggggggkddkkkkkk.."
+    "kwwwk......kgggwwwwwkgggggkddwwwwwwwk."
+    "kwwwwk.....kgggwwwwwwkkkkkdddwwwwwwwk."
+    "kwwwwk.....kgggwwwwwwggkdddddwwwwwwwk."
+    "kwwwwdk....kgggwwwwwwggkkkdddwwwwwwwk."
+    ".kwwwdgkk..kkkkkwwwkkkkk..kkkkkkkkkk.."
+    "..kdddggdkkkggggkwkggggk.............."
+    "..kgggggdggkggggkwkggggk.............."
+    "...kkgggdggkggggkgkggggk.............."
+    ".....kkggggkwwwwkgkwwwwk.............."
+    ".......kkkkkkkkk.k.kkkk..............."};
+
+static const Layer swatBody1 = {4, 11, 39, 21,
+    "................................kkkk..."
+    "..............................kkwwwwk.."
+    ".................k..........kkwwwwwwk.."
+    "...............kkgkk.......kdwwwwwwwk.."
+    "..............kgggggk....kkddwwwwwwwk.."
+    ".............kgggggggk..kddddwwwwwwk..."
+    "............kgggggggggkkdddddwwwwkk...."
+    "...........kgggggwwggggkddddddddk......"
+    "...........kggggwwwwgggkddddddkk......."
+    "...........kgggwwwwwwkkkkkkkdk........."
+    "...........kgggwwwwwkgggggggkkkkkkk...."
+    "...........kgggwwwwwkggggggggggwwwwkkk."
+    "...........kgggwwwwwkggggggggggwwwwwwwk"
+    ".kkk.......kgggwwwwwkggggggggggwwwwwwwk"
+    "kwwwk......kgggwwwwwwkkkgggggggwwwwwwwk"
+    "kwwwwkk....kkkkkwwwkkkkkkkkkkkkwwwwwwwk"
+    "kwwwwdgkkkkkggggkwkggggk.......kkkkkkk."
+    ".kwwwdggdggkggggkwkggggk..............."
+    ".kwwwdggdggkggggkgkggggk..............."
+    "..kkggggdggkwwwwkgkwwwwk..............."
+    "....kkkkkkkkkkkk.k.kkkk................"};
 
 static const Layer princessFront = {-9, -25, 19, 42,
     ".....AA............"
@@ -654,6 +851,29 @@ static const Frame heldFrames[] = {
 };
 static const Animation heldAnimation = {heldFrames, 1};
 
+static const Frame noticeFrames[] = {
+    {&sitBody0, &scarf12, 18, 21, 24, 13, Eyes::wide},
+};
+static const Animation noticeAnimation = {noticeFrames, 1};
+
+static const Frame stalkFrames[] = {
+    {&stalkBody0, &scarf11, 26, 26, 31, 20, Eyes::wide},
+    {&stalkBody1, &scarf11, 26, 26, 31, 20, Eyes::wide},
+};
+static const Animation stalkAnimation = {stalkFrames, 2};
+
+static const Frame pounceFrames[] = {
+    {&pounceBody0, &scarf11, 21, 20, 27, 13, Eyes::wide},
+    {&pounceBody1, &scarf11, 21, 20, 27, 13, Eyes::wide},
+};
+static const Animation pounceAnimation = {pounceFrames, 2};
+
+static const Frame swatFrames[] = {
+    {&swatBody0, &scarf11, 16, 20, 21, 13, Eyes::wide},
+    {&swatBody1, &scarf11, 16, 20, 21, 13, Eyes::wide},
+};
+static const Animation swatAnimation = {swatFrames, 2};
+
 static const Color creamColors[] = {{'k', 0x7E5C58}, {'g', 0xFFF2DE}, {'q', 0xFAD4A8}, {'d', 0xFAD4A8}, {'w', 0xFFFFFF}, {'p', 0xFFACB6}, {'b', 0x46323A}, {'i', 0x46323A}, {'u', 0x46323A}, {'h', 0xFFFFFF}, {'s', 0x96CEEE}, {'t', 0x6CAAD6}};
 static const Color orangeColors[] = {{'s', 0x96CEEE}, {'t', 0x6CAAD6}, {'h', 0xFFFFFF}, {'k', 0x8A4828}, {'g', 0xF6A65C}, {'q', 0xF6A65C}, {'d', 0xE2863E}, {'w', 0xFCBE7E}, {'p', 0xFA847C}, {'b', 0x462A26}, {'i', 0x462A26}, {'u', 0x462A26}};
 static const Color whiteColors[] = {{'s', 0x96CEEE}, {'t', 0x6CAAD6}, {'h', 0xFFFFFF}, {'k', 0x8C808C}, {'g', 0xFFFFFF}, {'q', 0xFFFFFF}, {'d', 0xE8E4EC}, {'w', 0xFFFFFF}, {'p', 0xFFB2BE}, {'b', 0x423846}, {'i', 0x423846}, {'u', 0x423846}};
@@ -708,11 +928,11 @@ static const Layer sleepLayer = {-2, -6, 5, 5,
     "ZZZZZ"};
 static const Color symbolColors[] = {{'H', 0xFF5C84}, {'W', 0xFFD3DE}, {'Z', 0x8FB4E8}};
 
-enum class State { sit, happy, sleep, walk, run, held, fall };
+enum class State { sit, happy, sleep, walk, run, held, fall, stalk, pounce, swat };
 enum class Symbol { none, heart, z };
 
 enum Command {
-    cmdReturn = 1, cmdCall, cmdSleep, cmdQuit,
+    cmdReturn = 1, cmdCall, cmdSleep, cmdPlay, cmdQuit,
     cmdSize = 100, cmdCoat = 200, cmdHat = 300
 };
 
@@ -772,6 +992,52 @@ struct Canvas {
     }
 };
 
+struct ShakeAxis {
+    bool started = false;
+    double extreme = 0;
+    double direction = 0;
+
+    bool turned(double value, double threshold) {
+        if (!started) {
+            started = true;
+            extreme = value;
+            return false;
+        }
+        if (direction == 0) {
+            if (std::abs(value - extreme) >= threshold) {
+                direction = value > extreme ? 1 : -1;
+                extreme = value;
+            }
+            return false;
+        }
+        if ((value - extreme) * direction > 0) {
+            extreme = value;
+            return false;
+        }
+        if ((extreme - value) * direction >= threshold) {
+            direction = -direction;
+            extreme = value;
+            return true;
+        }
+        return false;
+    }
+};
+
+struct ShakeDetector {
+    ShakeAxis horizontal, vertical;
+    std::vector<double> turns;
+
+    bool add(POINT point, double time, double threshold) {
+        bool turnedX = horizontal.turned(point.x, threshold);
+        bool turnedY = vertical.turned(point.y, threshold);
+        if (turnedX || turnedY) turns.push_back(time);
+        turns.erase(std::remove_if(turns.begin(), turns.end(),
+                                   [time](double t) { return time - t > config::shakeWindow; }),
+                    turns.end());
+        return turns.size() >= config::shakeTurns;
+    }
+};
+
 class Cat {
 public:
     void start(HWND handle) {
@@ -780,6 +1046,8 @@ public:
         hat = std::min<DWORD>(loadSetting(L"Hat", 0), hatCount - 1);
         size = loadSetting(L"Size", 3);
         if (size != 2 && size != 3 && size != 5) size = 3;
+
+        playEnabled = loadSetting(L"Play", 1) != 0;
 
         POINT origin = {0, 0};
         dpi = GetDpiForMonitorOrSystem(MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY));
@@ -841,10 +1109,29 @@ public:
             settle(area);
             symbolProgress = std::min(stateTime / stateLimit, 1.0);
             break;
+        case State::stalk:
+            settle(area);
+            lookAtMouse();
+            break;
+        case State::pounce: {
+            settle(area);
+            double t = std::min(stateTime / config::pounceTime, 1.0);
+            x = pounceFrom + (pounceTo - pounceFrom) * t;
+            hop = 40 * scale * t * (1 - t);
+            if (t >= 1) {
+                if (returning) finishPlay(); else change(State::swat, 0.75);
+            }
+            break;
+        }
+        case State::swat:
+            settle(area);
+            checkCatch();
+            break;
         case State::held:
             break;
         }
 
+        trackPlay(now);
         if (stateLimit > 0 && stateTime > stateLimit) chooseNextAction(area);
         present();
     }
@@ -868,6 +1155,7 @@ public:
         if (!dragged) {
             dragged = true;
             runAfterLanding = false;
+            returning = false;
             change(State::held);
         }
         x = mouse.x - grabX;
@@ -904,6 +1192,7 @@ public:
         AppendMenuW(menu, MF_STRING, cmdReturn, L"Return to taskbar");
         AppendMenuW(menu, MF_STRING, cmdCall, L"Call to cursor");
         AppendMenuW(menu, MF_STRING, cmdSleep, L"Sleep / wake up");
+        AppendMenuW(menu, MF_STRING | (playEnabled ? MF_CHECKED : 0), cmdPlay, L"Play with cursor");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_POPUP, UINT_PTR(coats), L"Cat");
         AppendMenuW(menu, MF_POPUP, UINT_PTR(hats), L"Hat");
@@ -931,6 +1220,10 @@ public:
         } else if (command == cmdSleep) {
             if (state == State::fall) return;
             if (state == State::sleep) change(State::sit, 4); else change(State::sleep, 600);
+        } else if (command == cmdPlay) {
+            playEnabled = !playEnabled;
+            saveSetting(L"Play", playEnabled);
+            shake = ShakeDetector();
         } else if (command >= cmdHat && command < cmdHat + hatCount) {
             hat = command - cmdHat;
             saveSetting(L"Hat", hat);
@@ -958,6 +1251,12 @@ private:
     double grabX = 0, grabBottom = 0;
     Symbol symbol = Symbol::none;
     double symbolProgress = 0;
+    UINT timerInterval = 0;
+
+    bool playEnabled = true, caught = false, returning = false;
+    ShakeDetector shake;
+    double lastShake = -10, homeX = 0, pounceFrom = 0, pounceTo = 0, hop = 0;
+    int pounces = 0;
 
     double width() const { return config::spriteW * scale; }
     double height() const { return config::spriteH * scale; }
@@ -998,6 +1297,11 @@ private:
         case State::happy: return pick(happyAnimation, 4);
         case State::held:
         case State::fall: return pick(heldAnimation, 1);
+        case State::stalk:
+            if (pounces == 0 && stateTime < 0.3) return pick(noticeAnimation, 1);
+            return pick(stalkAnimation, 8);
+        case State::pounce: return pick(pounceAnimation, 6);
+        case State::swat: return pick(swatAnimation, 8);
         default: break;
         }
         if (std::fmod(stateTime, 3.5) > 3.3) return pick(blinkAnimation, 1);
@@ -1012,13 +1316,20 @@ private:
         state = newState;
         stateTime = 0;
         stateLimit = limit;
+        hop = 0;
         if (newState == State::fall) fallSpeed = 0;
         if (newState != State::happy) symbol = Symbol::none;
 
         UINT interval = 100;
-        if (newState == State::walk || newState == State::run || newState == State::fall) interval = 15;
-        if (newState == State::happy) interval = 33;
+        if (newState == State::walk || newState == State::run || newState == State::fall ||
+            newState == State::pounce) interval = 15;
+        if (newState == State::happy || newState == State::stalk || newState == State::swat) interval = 33;
         lastTick = seconds();
+        startTimer(interval);
+    }
+
+    void startTimer(UINT interval) {
+        timerInterval = interval;
         SetTimer(window, timerId, interval, nullptr);
     }
 
@@ -1044,7 +1355,84 @@ private:
         if (std::abs(dx) > width() / 2) facingRight = dx > 0;
     }
 
+    bool cursorInReach() const {
+        POINT mouse;
+        if (!GetCursorPos(&mouse)) return false;
+        return std::abs(bottom - mouse.y) <= height() * 0.9 &&
+               std::abs(mouse.x - (x + width() / 2)) <= width() * 3;
+    }
+
+    void trackPlay(double now) {
+        bool buttons = (GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000;
+        bool reachable = playEnabled && !buttons && cursorInReach();
+        if (state == State::sit || state == State::sleep) {
+            UINT interval = reachable ? 33 : 100;
+            if (interval != timerInterval) startTimer(interval);
+        }
+        if (!reachable) {
+            shake = ShakeDetector();
+            return;
+        }
+        POINT mouse;
+        GetCursorPos(&mouse);
+        if (!shake.add(mouse, now, config::shakeDistance * dpi / 96)) return;
+        lastShake = now;
+        bool inFront = std::abs(mouse.x - (x + width() / 2)) > width() * 0.35;
+        bool free = state == State::sit || state == State::sleep || state == State::walk ||
+                    state == State::run || state == State::happy;
+        if (!inFront || !free) return;
+        homeX = x;
+        pounces = 0;
+        caught = false;
+        change(State::stalk, 0.9);
+    }
+
+    void pounce() {
+        POINT mouse;
+        GetCursorPos(&mouse);
+        facingRight = mouse.x >= x + width() / 2;
+        double direction = facingRight ? 1 : -1;
+        double distance = (mouse.x - width() / 2 - direction * 15 * scale - x) * direction;
+        distance = std::min(std::max(distance, 0.0), width() * 2.2);
+        jump(clampX(x + direction * distance, currentArea()));
+        pounces++;
+    }
+
+    void jump(double target) {
+        pounceFrom = x;
+        pounceTo = target;
+        change(State::pounce);
+    }
+
+    void checkCatch() {
+        POINT mouse;
+        if (!GetCursorPos(&mouse)) return;
+        double pawX = x + width() / 2 + (facingRight ? 15 : -15) * scale;
+        double pawY = bottom - 10 * scale;
+        if (std::hypot(mouse.x - pawX, mouse.y - pawY) < 14 * scale) caught = true;
+    }
+
+    void finishPlay() {
+        if (returning) {
+            returning = false;
+        } else if (perched && std::abs(x - homeX) > 2 * scale) {
+            returning = true;
+            facingRight = homeX > x;
+            jump(homeX);
+            return;
+        }
+        if (caught) celebrate(); else change(State::sit, 3);
+    }
+
     void chooseNextAction(const RECT& area) {
+        if (state == State::stalk || state == State::swat) {
+            if (playEnabled && cursorInReach() && seconds() - lastShake < 1.3) {
+                if (state == State::stalk) pounce(); else change(State::stalk, 0.45);
+            } else {
+                finishPlay();
+            }
+            return;
+        }
         int roll = rand() % 100;
         if (perched) {
             if (roll < 25) change(State::sleep, randomBetween(15, 40));
@@ -1067,6 +1455,11 @@ private:
 
     void pet() {
         if (state == State::fall) return;
+        returning = false;
+        celebrate();
+    }
+
+    void celebrate() {
         change(State::happy, 1.6);
         symbol = Symbol::heart;
         symbolProgress = 0;
@@ -1122,6 +1515,7 @@ private:
         const Layer* head = ears ? &headOpenEars : &headOpen;
         if (frame.eyes == Eyes::closed) head = ears ? &headClosedEars : &headClosed;
         if (frame.eyes == Eyes::happy) head = ears ? &headHappyEars : &headHappy;
+        if (frame.eyes == Eyes::wide) head = ears ? &headWideEars : &headWide;
         canvas.draw(*head, fur, frame.headX, frame.headY);
         if (currentHat.front) canvas.draw(*currentHat.front, currentHat.palette, frame.headX, frame.headY);
 
@@ -1162,7 +1556,7 @@ private:
                     out[row * w + column] =
                         canvas.pixels[(row / scale) * config::canvasW + column / scale];
             HGDIOBJ previous = SelectObject(memory, bitmap);
-            POINT destination = {LONG(std::lround(x)) - config::padX * scale, LONG(std::lround(bottom)) - h};
+            POINT destination = {LONG(std::lround(x)) - config::padX * scale, LONG(std::lround(bottom - hop)) - h};
             POINT source = {0, 0};
             SIZE extent = {w, h};
             BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};

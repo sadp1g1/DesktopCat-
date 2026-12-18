@@ -9,6 +9,7 @@ A tiny pixel cat that lives on your desktop. It walks above the Dock or taskbar,
 - 5 cats: Cream, Orange, White, Gray, Black
 - 10 hats: Princess, Knitted, Bonnet, Frog and six Candy colors, or no hat at all
 - Can be placed anywhere on the screen
+- Plays with your cursor like a cat toy
 - Three sizes
 - Remembers your cat, hat and size
 
@@ -41,6 +42,7 @@ The app is installed to `~/Applications/DesktopCat.app` and starts right away. T
 | --- | --- |
 | Click | Pet the cat |
 | Drag | Place it anywhere |
+| Shake the cursor low, in front of the cat | The cat pounces on it |
 | Right-click, or the menu bar / tray icon | Open the menu |
 
 ## Uninstall

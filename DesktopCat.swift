@@ -5,6 +5,10 @@ enum Config {
     static let runSpeed: CGFloat = 190
     static let gravity: CGFloat = 1800
     static let dockSnapDistance: CGFloat = 40
+    static let shakeDistance: CGFloat = 22
+    static let shakeTurns = 3
+    static let shakeWindow: TimeInterval = 1
+    static let pounceTime: TimeInterval = 0.38
     static let spriteW = 44
     static let spriteH = 32
     static let padX = 12
@@ -28,7 +32,7 @@ struct Layer {
     }
 }
 
-enum Eyes { case open, closed, happy }
+enum Eyes { case open, closed, happy, wide }
 
 struct Frame {
     let body: Layer
@@ -100,12 +104,58 @@ func render(_ frame: Frame, coat: Coat, hat: Hat) -> CGImage {
     case .open: head = hat.front == nil ? Art.headOpenEars : Art.headOpen
     case .closed: head = hat.front == nil ? Art.headClosedEars : Art.headClosed
     case .happy: head = hat.front == nil ? Art.headHappyEars : Art.headHappy
+    case .wide: head = hat.front == nil ? Art.headWideEars : Art.headWide
     }
     canvas.draw(head, coat.palette, x: frame.headX, y: frame.headY)
     if let front = hat.front {
         canvas.draw(front, hat.palette, x: frame.headX, y: frame.headY)
     }
     return canvas.makeImage()
+}
+
+struct ShakeAxis {
+    private var extreme: CGFloat?
+    private var direction: CGFloat = 0
+
+    mutating func turned(_ value: CGFloat) -> Bool {
+        guard let last = extreme else {
+            extreme = value
+            return false
+        }
+        if direction == 0 {
+            if abs(value - last) >= Config.shakeDistance {
+                direction = value > last ? 1 : -1
+                extreme = value
+            }
+            return false
+        }
+        if (value - last) * direction > 0 {
+            extreme = value
+            return false
+        }
+        if (last - value) * direction >= Config.shakeDistance {
+            direction = -direction
+            extreme = value
+            return true
+        }
+        return false
+    }
+}
+
+struct ShakeDetector {
+    private var horizontal = ShakeAxis()
+    private var vertical = ShakeAxis()
+    private var turns: [TimeInterval] = []
+
+    mutating func add(_ point: NSPoint, at time: TimeInterval) -> Bool {
+        let turnedX = horizontal.turned(point.x)
+        let turnedY = vertical.turned(point.y)
+        if turnedX || turnedY { turns.append(time) }
+        turns.removeAll { time - $0 > Config.shakeWindow }
+        return turns.count >= Config.shakeTurns
+    }
+
+    mutating func reset() { self = ShakeDetector() }
 }
 
 final class CatView: NSView {
@@ -174,7 +224,7 @@ final class CatView: NSView {
 
 @MainActor
 final class Cat: NSObject {
-    enum State { case sit, happy, sleep, walk, run, held, fall }
+    enum State { case sit, happy, sleep, walk, run, held, fall, stalk, pounce, swat }
 
     private let window: NSPanel
     private let view = CatView()
@@ -193,6 +243,18 @@ final class Cat: NSObject {
     private var fallSpeed: CGFloat = 0
     private var perched = false
     private var runAfterLanding = false
+    private var timerFps: Double = 0
+
+    private var playEnabled = true
+    private var shake = ShakeDetector()
+    private var lastShake: TimeInterval = -10
+    private var pounces = 0
+    private var caught = false
+    private var returning = false
+    private var homeX: CGFloat = 0
+    private var pounceFrom: CGFloat = 0
+    private var pounceTo: CGFloat = 0
+    private var hop: CGFloat = 0
 
     private(set) var scale: CGFloat = 3
     private(set) var facingRight = true
@@ -203,11 +265,12 @@ final class Cat: NSObject {
     private let coatMenu = NSMenu()
     private let hatMenu = NSMenu()
     private let sizeMenu = NSMenu()
+    private var playItem: NSMenuItem?
 
     private var width: CGFloat { CGFloat(Config.spriteW) * scale }
     private var height: CGFloat { CGFloat(Config.spriteH) * scale }
     private var windowOrigin: NSPoint {
-        NSPoint(x: position.x - CGFloat(Config.padX) * scale, y: position.y)
+        NSPoint(x: position.x - CGFloat(Config.padX) * scale, y: position.y + hop)
     }
 
     override init() {
@@ -221,6 +284,7 @@ final class Cat: NSObject {
         if let saved = Art.hats.first(where: { $0.id == defaults.string(forKey: "hat") }) {
             hat = saved
         }
+        playEnabled = !defaults.bool(forKey: "playDisabled")
         let savedSize = defaults.integer(forKey: "size")
         if [2, 3, 5].contains(savedSize) { scale = CGFloat(savedSize) }
 
@@ -261,6 +325,11 @@ final class Cat: NSObject {
         case .sleep: return pick("sleep", fps: 0.8)
         case .happy: return pick("happy", fps: 4)
         case .held, .fall: return pick("held", fps: 1)
+        case .stalk:
+            if pounces == 0 && stateTime < 0.3 { return pick("notice", fps: 1) }
+            return pick("stalk", fps: 8)
+        case .pounce: return pick("pounce", fps: 6)
+        case .swat: return pick("swat", fps: 8)
         case .sit:
             let blinking = stateTime.truncatingRemainder(dividingBy: 3.5) > 3.3
             return blinking ? pick("blink", fps: 1) : pick("sit", fps: 1.2)
@@ -293,22 +362,26 @@ final class Cat: NSObject {
         state = newState
         stateTime = 0
         stateLimit = duration
+        hop = 0
         if newState == .fall { fallSpeed = 0 }
         if newState != .happy { floatingSymbol = nil }
 
-        let fps: Double
         switch newState {
-        case .walk, .run, .fall: fps = 60
-        case .happy: fps = 30
-        case .sit, .sleep, .held: fps = 10
+        case .walk, .run, .fall, .pounce: startTimer(fps: 60)
+        case .happy, .stalk, .swat: startTimer(fps: 30)
+        case .sit, .sleep, .held: startTimer(fps: 10)
         }
-        timer?.invalidate()
         lastTick = ProcessInfo.processInfo.systemUptime
+        view.needsDisplay = true
+    }
+
+    private func startTimer(fps: Double) {
+        timer?.invalidate()
+        timerFps = fps
         let newTimer = Timer(timeInterval: 1 / fps, target: self, selector: #selector(tick),
                              userInfo: nil, repeats: true)
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
-        view.needsDisplay = true
     }
 
     @objc private func tick() {
@@ -353,10 +426,29 @@ final class Cat: NSObject {
         case .happy:
             settle(in: area)
             floatingProgress = CGFloat(min(stateTime / stateLimit, 1))
+        case .stalk:
+            settle(in: area)
+            lookAtMouse()
+        case .pounce:
+            settle(in: area)
+            let t = CGFloat(min(stateTime / Config.pounceTime, 1))
+            position.x = pounceFrom + (pounceTo - pounceFrom) * t
+            hop = 40 * scale * t * (1 - t)
+            if t >= 1 {
+                if returning {
+                    finishPlay()
+                } else {
+                    change(to: .swat, for: 0.75)
+                }
+            }
+        case .swat:
+            settle(in: area)
+            checkCatch()
         case .held:
             break
         }
 
+        trackPlay(at: now)
         if stateTime > stateLimit { chooseNextAction(in: area) }
         window.setFrameOrigin(windowOrigin)
         view.needsDisplay = true
@@ -382,7 +474,84 @@ final class Cat: NSObject {
         if abs(dx) > width / 2 { facingRight = dx > 0 }
     }
 
+    private var cursorInReach: Bool {
+        let mouse = NSEvent.mouseLocation
+        let level = mouse.y - position.y
+        let dx = mouse.x - (position.x + width / 2)
+        return abs(level) <= height * 0.9 && abs(dx) <= width * 3
+    }
+
+    private func trackPlay(at now: TimeInterval) {
+        let reachable = playEnabled && NSEvent.pressedMouseButtons == 0 && cursorInReach
+        if state == .sit || state == .sleep {
+            let fps: Double = reachable ? 30 : 10
+            if fps != timerFps { startTimer(fps: fps) }
+        }
+        guard reachable else {
+            shake.reset()
+            return
+        }
+        let mouse = NSEvent.mouseLocation
+        guard shake.add(mouse, at: now) else { return }
+        lastShake = now
+        let inFront = abs(mouse.x - (position.x + width / 2)) > width * 0.35
+        switch state {
+        case .sit, .sleep, .walk, .run, .happy:
+            guard inFront else { return }
+            homeX = position.x
+            pounces = 0
+            caught = false
+            change(to: .stalk, for: 0.9)
+        default:
+            break
+        }
+    }
+
+    private func pounce() {
+        let mouse = NSEvent.mouseLocation
+        facingRight = mouse.x >= position.x + width / 2
+        let direction: CGFloat = facingRight ? 1 : -1
+        var distance = (mouse.x - width / 2 - direction * 15 * scale - position.x) * direction
+        distance = min(max(distance, 0), width * 2.2)
+        jump(to: clampX(position.x + direction * distance, in: currentArea()))
+        pounces += 1
+    }
+
+    private func jump(to x: CGFloat) {
+        pounceFrom = position.x
+        pounceTo = x
+        change(to: .pounce)
+    }
+
+    private func checkCatch() {
+        let mouse = NSEvent.mouseLocation
+        let pawX = position.x + width / 2 + (facingRight ? 15 : -15) * scale
+        let pawY = position.y + 10 * scale
+        if hypot(mouse.x - pawX, mouse.y - pawY) < 14 * scale { caught = true }
+    }
+
+    private func finishPlay() {
+        if returning {
+            returning = false
+        } else if perched && abs(position.x - homeX) > 2 * scale {
+            returning = true
+            facingRight = homeX > position.x
+            jump(to: homeX)
+            return
+        }
+        if caught { celebrate() } else { change(to: .sit, for: 3) }
+    }
+
     private func chooseNextAction(in area: NSRect) {
+        if state == .stalk || state == .swat {
+            let wantsMore = ProcessInfo.processInfo.systemUptime - lastShake < 1.3
+            if playEnabled && cursorInReach && wantsMore {
+                if state == .stalk { pounce() } else { change(to: .stalk, for: 0.45) }
+            } else {
+                finishPlay()
+            }
+            return
+        }
         let roll = Int.random(in: 0..<100)
         if perched {
             if roll < 25 {
@@ -411,6 +580,11 @@ final class Cat: NSObject {
 
     func pet() {
         guard state != .fall else { return }
+        returning = false
+        celebrate()
+    }
+
+    private func celebrate() {
         change(to: .happy, for: 1.6)
         floatingSymbol = "♥"
         floatingProgress = 0
@@ -419,6 +593,7 @@ final class Cat: NSObject {
     func hold(windowOrigin origin: NSPoint) {
         if state != .held { change(to: .held) }
         runAfterLanding = false
+        returning = false
         position = NSPoint(x: origin.x + CGFloat(Config.padX) * scale, y: origin.y)
         window.setFrameOrigin(origin)
     }
@@ -454,6 +629,13 @@ final class Cat: NSObject {
         if state == .sleep { change(to: .sit, for: 4) } else { change(to: .sleep, for: 600) }
     }
 
+    @objc private func togglePlay() {
+        playEnabled.toggle()
+        defaults.set(!playEnabled, forKey: "playDisabled")
+        shake.reset()
+        updateCheckmarks()
+    }
+
     @objc private func setCoat(_ sender: NSMenuItem) {
         coat = Art.coats[sender.tag]
         defaults.set(coat.id, forKey: "coat")
@@ -483,6 +665,7 @@ final class Cat: NSObject {
     }
 
     private func updateCheckmarks() {
+        playItem?.state = playEnabled ? .on : .off
         for item in coatMenu.items {
             item.state = Art.coats[item.tag].id == coat.id ? .on : .off
         }
@@ -511,6 +694,8 @@ final class Cat: NSObject {
         addItem("Return to Dock", #selector(returnToDock), to: menu)
         addItem("Call to cursor", #selector(runToMouse), to: menu)
         addItem("Sleep / wake up", #selector(toggleSleep), to: menu)
+        addItem("Play with cursor", #selector(togglePlay), to: menu)
+        playItem = menu.items.last
         menu.addItem(.separator())
 
         for (index, option) in Art.coats.enumerated() {
@@ -658,6 +843,50 @@ enum Art {
         kggggbbbgggggggbbbqgggk
         kgggbgggbgggggbgggbgggk
         .kgggggggwwpwwgggggggk.
+        .kppggggwwwbwwwggggppk.
+        ..kggggwwwbwbwwwggggk..
+        ...kggggwwwwwwwggggk...
+        ....kggggwwwwwggggk....
+        .....kkgggggggggkk.....
+        .......kkkkkkkkk.......
+        """)
+
+    static let headWideEars = Layer(x: -11, y: -12, """
+        .....k...........k.....
+        ....kgk.........kqk....
+        ...kgggk.......kqqqk...
+        ..kggpggk.....kqqpqqk..
+        ..kggpggkkkkkkkqqpqqk..
+        .kggpppgggdgdqqqpppqqk.
+        .kggpgggggdgdqqqqqpqqk.
+        .kggggggggdgdqqqqqqqqk.
+        ..kggggggggggqqqqqqqk..
+        .kgggiiigggggqqiiiqqqk.
+        .kggihhuigggggihhuiqqk.
+        kgggihhuigggggihhuiqqqk
+        kgggiuuuigggggiuuuigggk
+        kgggiuuhigggggiuuhigggk
+        .kgggiiigwwpwwgiiigggk.
+        .kppggggwwwbwwwggggppk.
+        ..kggggwwwbwbwwwggggk..
+        ...kggggwwwwwwwggggk...
+        ....kggggwwwwwggggk....
+        .....kkgggggggggkk.....
+        .......kkkkkkkkk.......
+        """)
+
+    static let headWide = Layer(x: -11, y: -8, """
+        .......kkkkkkkkk.......
+        .....kkgggdgdqqqkk.....
+        ....kgggggdgdqqqqqk....
+        ...kggggggdgdqqqqqqk...
+        ..kggggggggggqqqqqqqk..
+        .kgggiiigggggqqiiiqqqk.
+        .kggihhuigggggihhuiqqk.
+        kgggihhuigggggihhuiqqqk
+        kgggiuuuigggggiuuuigggk
+        kgggiuuhigggggiuuhigggk
+        .kgggiiigwwpwwgiiigggk.
         .kppggggwwwbwwwggggppk.
         ..kggggwwwbwbwwwggggk..
         ...kggggwwwwwwwggggk...
@@ -862,6 +1091,163 @@ enum Art {
         .....kkkkkkkkk...kkkk....
         """)
 
+    static let stalkBody0 = Layer(x: 5, y: 4, """
+        .......kkk..........................
+        ......kwwwk.........................
+        .....kwwwwk.........................
+        ....kwwwwwk.........................
+        ...kwwwwwk..........................
+        ..kgwwwwk...........................
+        .kggwwwk............................
+        .kggggk.............................
+        kdggggk.............................
+        kdgggk..............................
+        kdgggk..k...........................
+        kdddkkkkgkkk........................
+        kggkkgqqqgggkk......................
+        kgkgqqqqqqqgggk.....................
+        .kggqqqqqqqggggk....................
+        .kgqqqqqqqqqgggk....................
+        kgggqqqqqqqgggggkkkkkk..............
+        kgggqqqqqqqgggggggggggkk............
+        kgggggqqqgggggggggggggggk...........
+        kggggggggggggggggggggggggk..........
+        kggggggggggggggggggggggggk..........
+        .kggggggggggggggggggggkkkkkkkkk.....
+        .kgggkkkkggggggggggggkgggggggggkkkk.
+        ..kgkggggkgggggggggggkgggggggwwwwwwk
+        ...kkggggkgggggggggggkgggggggwwwwwwk
+        ....kggggkgggggggggggkgggggggwwwwwwk
+        ....kwwwwkkkkkkgkkkkkkkkkkkggwwwwwwk
+        .....kkkk......k......kkkk.kkkkkkkk.
+        """)
+
+    static let stalkBody1 = Layer(x: 1, y: 4, """
+        .kkk....................................
+        kwwwk...................................
+        kwwwk...................................
+        kwwwk...................................
+        kwwwk...................................
+        kwwwk...................................
+        kwwwgk..................................
+        kggggk..................................
+        kggggk..................................
+        .kgggdk.................................
+        .kgggdk...k.............................
+        .kddddgkkkgkkk..........................
+        ..kggkkgqqqgggkk........................
+        ..kgkgqqqqqqqgggk.......................
+        ...kggqqqqqqqggggk......................
+        ...kgqqqqqqqqqgggk.k....................
+        ..kgggqqqqqqqgggggkgkkkkkk..............
+        ..kgggqqqqqqqgggggggggggggkk............
+        ..kgggggqqqgggggggggggggggggk...........
+        ..kggggggggggggggggggggggggggk..........
+        ..kggggggggggggggggggggggggggk..........
+        ...kggggggggggggggggggggggkkkkkkkkk.....
+        ...kgggkkkkggggggggggggggkgggggggggkkkk.
+        ....kgkggggkgggggggggggggkgggggggwwwwwwk
+        .....kkggggkgggggggggggggkgggggggwwwwwwk
+        ......kggggkkggggggggggggkgggggggwwwwwwk
+        ......kwwwwk.kkkkkkgkkkkkkkkkkkggwwwwwwk
+        .......kkkk........k......kkkk.kkkkkkkk.
+        """)
+
+    static let pounceBody0 = Layer(x: 1, y: 12, """
+        .kkk.......................................
+        kwwwk......................................
+        kwwwk..........kkkkkkk..............kkkkk..
+        kwwwk........kkgggggggkk.......kkkkkwwwwwk.
+        kwwwdk......kgggggggggggk...kkkdddwwwwwwwk.
+        kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk.
+        kwwwdk..kkqqqqggggggggggggkdddddddwwwwwwwk.
+        .kggggkkqqqqqqqgggggggggggkddddkkkkkkkkkkk.
+        .kggggkqqqqqqqqqggggggggkkkkkkkggggwwwwwwwk
+        .kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk
+        ..kddkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk
+        ...kgkgggggqggwwwwwwwwwkgggggggggggwwwwwwwk
+        ....kkgggggggkkkkkwwwwwkggggggggggkkkkkkkk.
+        ....kkgggggkkgggggkwwwkkkkkkkkkkkk.........
+        ...kwwkgkkkgggggggkkkk.....................
+        ..kwwwwkwwwwwgggggk........................
+        ..kwwwkwwwwwwgggggk........................
+        ..kwwwkwwwwwwggggk.........................
+        ..kwwwkwwwwwwgkkk..........................
+        ...kkkkwwwwwkk.............................
+        """)
+
+    static let pounceBody1 = Layer(x: 1, y: 13, """
+        ....................................kkkkk..
+        .kkk...........kkkkkkk...........kkkwwwwwk.
+        kwwwk........kkgggggggkk......kkkdwwwwwwwk.
+        kwwwk.......kgggggggggggk...kkddddwwwwwwwk.
+        kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk.
+        kwwwdk..kkqqqqggggggggggggkdddddddwkkkkkkk.
+        kwwwdk.kqqqqqqqgggggggggggkkkkkkkkkwwwwwwwk
+        .kggggkqqqqqqqqqggggggggkkkggggggggwwwwwwwk
+        .kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk
+        ..kggkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk
+        ...kgkgggggqggwwwwwwwwwkgggggggggggwwwwkkk.
+        ....kkgggggggkkkkkwwwwwkgggggggkkkkkkkk....
+        .....kgggggkkgggggkwwwkkkkkkkkk............
+        ....kkkgkkkgggggggkkkk.....................
+        ...kwwwkwwwwwgggggk........................
+        ..kwwwkwwwwwwgggggk........................
+        ..kwwwkwwwwwwggggk.........................
+        ..kwwwkwwwwwwgkkk..........................
+        ..kwwwkwwwwwkk.............................
+        """)
+
+    static let swatBody0 = Layer(x: 4, y: 9, """
+        ................................kkkkk.
+        ...............................kwwwwwk
+        ..............................kkwwwwwk
+        ............................kkwwwwwwwk
+        .................k.........kggwwwwwwwk
+        ...............kkgkk......kgggwwwwwwk.
+        ..............kgggggk...kkggggwwwwwk..
+        .............kgggggggk.kggggggggggk...
+        ............kgggggggggkkggggggggkk....
+        ...........kgggggwwggkggggggggkk......
+        ...........kggggwwwwkgggggggggk.......
+        ...........kgggwwwwwkgggggggkk........
+        .kkk.......kgggwwwwwkggggggkddkkkkkk..
+        kwwwk......kgggwwwwwkgggggkddwwwwwwwk.
+        kwwwwk.....kgggwwwwwwkkkkkdddwwwwwwwk.
+        kwwwwk.....kgggwwwwwwggkdddddwwwwwwwk.
+        kwwwwdk....kgggwwwwwwggkkkdddwwwwwwwk.
+        .kwwwdgkk..kkkkkwwwkkkkk..kkkkkkkkkk..
+        ..kdddggdkkkggggkwkggggk..............
+        ..kgggggdggkggggkwkggggk..............
+        ...kkgggdggkggggkgkggggk..............
+        .....kkggggkwwwwkgkwwwwk..............
+        .......kkkkkkkkk.k.kkkk...............
+        """)
+
+    static let swatBody1 = Layer(x: 4, y: 11, """
+        ................................kkkk...
+        ..............................kkwwwwk..
+        .................k..........kkwwwwwwk..
+        ...............kkgkk.......kdwwwwwwwk..
+        ..............kgggggk....kkddwwwwwwwk..
+        .............kgggggggk..kddddwwwwwwk...
+        ............kgggggggggkkdddddwwwwkk....
+        ...........kgggggwwggggkddddddddk......
+        ...........kggggwwwwgggkddddddkk.......
+        ...........kgggwwwwwwkkkkkkkdk.........
+        ...........kgggwwwwwkgggggggkkkkkkk....
+        ...........kgggwwwwwkggggggggggwwwwkkk.
+        ...........kgggwwwwwkggggggggggwwwwwwwk
+        .kkk.......kgggwwwwwkggggggggggwwwwwwwk
+        kwwwk......kgggwwwwwwkkkgggggggwwwwwwwk
+        kwwwwkk....kkkkkwwwkkkkkkkkkkkkwwwwwwwk
+        kwwwwdgkkkkkggggkwkggggk.......kkkkkkk.
+        .kwwwdggdggkggggkwkggggk...............
+        .kwwwdggdggkggggkgkggggk...............
+        ..kkggggdggkwwwwkgkwwwwk...............
+        ....kkkkkkkkkkkk.k.kkkk................
+        """)
+
     static let walkFrames: [Frame] = [
         Frame(body: walkBody0, scarf: scarf11, scarfX: 26, scarfY: 22, headX: 32, headY: 14, eyes: .open),
         Frame(body: walkBody1, scarf: scarf11, scarfX: 26, scarfY: 21, headX: 32, headY: 13, eyes: .open),
@@ -892,6 +1278,25 @@ enum Art {
         Frame(body: heldBody0, scarf: scarf11, scarfX: 18, scarfY: 20, headX: 23, headY: 12, eyes: .open),
     ]
 
+    static let noticeFrames: [Frame] = [
+        Frame(body: sitBody0, scarf: scarf12, scarfX: 18, scarfY: 21, headX: 24, headY: 13, eyes: .wide),
+    ]
+
+    static let stalkFrames: [Frame] = [
+        Frame(body: stalkBody0, scarf: scarf11, scarfX: 26, scarfY: 26, headX: 31, headY: 20, eyes: .wide),
+        Frame(body: stalkBody1, scarf: scarf11, scarfX: 26, scarfY: 26, headX: 31, headY: 20, eyes: .wide),
+    ]
+
+    static let pounceFrames: [Frame] = [
+        Frame(body: pounceBody0, scarf: scarf11, scarfX: 21, scarfY: 20, headX: 27, headY: 13, eyes: .wide),
+        Frame(body: pounceBody1, scarf: scarf11, scarfX: 21, scarfY: 20, headX: 27, headY: 13, eyes: .wide),
+    ]
+
+    static let swatFrames: [Frame] = [
+        Frame(body: swatBody0, scarf: scarf11, scarfX: 16, scarfY: 20, headX: 21, headY: 13, eyes: .wide),
+        Frame(body: swatBody1, scarf: scarf11, scarfX: 16, scarfY: 20, headX: 21, headY: 13, eyes: .wide),
+    ]
+
     static let frames: [String: [Frame]] = [
         "walk": walkFrames,
         "sit": sitFrames,
@@ -899,6 +1304,10 @@ enum Art {
         "happy": happyFrames,
         "sleep": sleepFrames,
         "held": heldFrames,
+        "notice": noticeFrames,
+        "stalk": stalkFrames,
+        "pounce": pounceFrames,
+        "swat": swatFrames,
     ]
 
     static let coats: [Coat] = [
