@@ -448,96 +448,115 @@ static const Layer stalkBody1 = {1, 4, 40, 28,
     "......kwwwwk.kkkkkkgkkkkkkkkkkkggwwwwwwk"
     ".......kkkk........k......kkkk.kkkkkkkk."};
 
-static const Layer pounceBody0 = {1, 12, 43, 20,
-    ".kkk......................................."
-    "kwwwk......................................"
-    "kwwwk..........kkkkkkk..............kkkkk.."
-    "kwwwk........kkgggggggkk.......kkkkkwwwwwk."
-    "kwwwdk......kgggggggggggk...kkkdddwwwwwwwk."
-    "kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk."
-    "kwwwdk..kkqqqqggggggggggggkdddddddwwwwwwwk."
-    ".kggggkkqqqqqqqgggggggggggkddddkkkkkkkkkkk."
-    ".kggggkqqqqqqqqqggggggggkkkkkkkggggwwwwwwwk"
-    ".kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk"
-    "..kddkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk"
-    "...kgkgggggqggwwwwwwwwwkgggggggggggwwwwwwwk"
-    "....kkgggggggkkkkkwwwwwkggggggggggkkkkkkkk."
-    "....kkgggggkkgggggkwwwkkkkkkkkkkkk........."
-    "...kwwkgkkkgggggggkkkk....................."
-    "..kwwwwkwwwwwgggggk........................"
-    "..kwwwkwwwwwwgggggk........................"
-    "..kwwwkwwwwwwggggk........................."
-    "..kwwwkwwwwwwgkkk.........................."
-    "...kkkkwwwwwkk............................."};
+static const Layer pounceBody0 = {0, 10, 40, 22,
+    ".kkk...................................."
+    "kwwwk..................................."
+    "kwwwk..................................."
+    "kwwwwk.................................."
+    "kwwwwk.........kkkkkkkkk................"
+    "kwwwwk........kgggggggggk..............."
+    ".kwwwgk...kkkkgggggggggggk.............."
+    ".kggggk.kkqqqqggggggggggggk............."
+    ".kggggdkqqqqqqqggggggggggggk............"
+    "..kgggdkqqqqqqqqggggggggggkkkkk........."
+    "..kdddkgqqqqqqqgggggggggkkkkgggkkk......"
+    "...kggkggqqqqqggggwwwwwkggggkkkgggkk...."
+    "....kkgggggqggggwwwwwwwkgggggggkwwwwkk.."
+    ".....kkggggggggwwwwwwwwkggggggggkkwwwwk."
+    "......kggggggkkkkkwwwwwwkgggwwwwwwkwwwwk"
+    "......kkggggkgggggkwwwwgkkkgwwwwwwwkwwwk"
+    ".....kwkggkkggggggkkkkkk...kwwwwwwwwkkk."
+    "....kwwwkkwwwwwgggk.........kkkwwwwwk..."
+    "....kwwwkwwwwwwggk.............kkkkk...."
+    "....kwwwkwwwwwwkk......................."
+    ".....kkkkwwwwwk........................."
+    ".........kkkkk.........................."};
 
-static const Layer pounceBody1 = {1, 13, 43, 19,
-    "....................................kkkkk.."
-    ".kkk...........kkkkkkk...........kkkwwwwwk."
-    "kwwwk........kkgggggggkk......kkkdwwwwwwwk."
-    "kwwwk.......kgggggggggggk...kkddddwwwwwwwk."
-    "kwwwdk....kkgggggggggggggkkkddddddwwwwwwwk."
-    "kwwwdk..kkqqqqggggggggggggkdddddddwkkkkkkk."
-    "kwwwdk.kqqqqqqqgggggggggggkkkkkkkkkwwwwwwwk"
-    ".kggggkqqqqqqqqqggggggggkkkggggggggwwwwwwwk"
-    ".kgggkggqqqqqqqggwwwwwgkgggggggggggwwwwwwwk"
-    "..kggkgggqqqqqgwwwwwwwwkgggggggggggwwwwwwwk"
-    "...kgkgggggqggwwwwwwwwwkgggggggggggwwwwkkk."
-    "....kkgggggggkkkkkwwwwwkgggggggkkkkkkkk...."
-    ".....kgggggkkgggggkwwwkkkkkkkkk............"
-    "....kkkgkkkgggggggkkkk....................."
-    "...kwwwkwwwwwgggggk........................"
-    "..kwwwkwwwwwwgggggk........................"
-    "..kwwwkwwwwwwggggk........................."
-    "..kwwwkwwwwwwgkkk.........................."
-    "..kwwwkwwwwwkk............................."};
+static const Layer pounceBody1 = {0, 12, 40, 20,
+    ".kkk...................................."
+    "kwwwk..................................."
+    "kwwwk..........kkkkkkkkk................"
+    "kwwwwk........kgggggggggk..............."
+    "kwwwwk....kkkkgggggggggggk.............."
+    ".kwwwgk.kkqqqqggggggggggggk............."
+    ".kdddgdkqqqqqqqggggggggggggk............"
+    ".kggggdkqqqqqqqqggggggggggkkkkk........."
+    "..kgggkgqqqqqqqgggggggggkkkkgggkkk......"
+    "...kddkggqqqqqggggwwwwwkggggkkkgggkk...."
+    "....kkgggggqggggwwwwwwwkgggggggkwwwwkk.."
+    ".....kkggggggggwwwwwwwwkggggggggkkwwwwk."
+    "......kggggggkkkkkwwwwwwkgggwwwwwwkwwwwk"
+    ".......kggggkgggggkwwwwgkkkgwwwwwwwkwwwk"
+    "......kkggkkggggggkkkkkk...kwwwwwwwwkkk."
+    ".....kwwkkwwwwwgggk.........kkkwwwwwk..."
+    "....kwwwkwwwwwwggk.............kkkkk...."
+    "....kwwwkwwwwwwkk......................."
+    "....kwwwkwwwwwk........................."
+    ".....kkkkkkkkk.........................."};
 
-static const Layer swatBody0 = {4, 9, 38, 23,
-    "................................kkkkk."
-    "...............................kwwwwwk"
-    "..............................kkwwwwwk"
-    "............................kkwwwwwwwk"
-    ".................k.........kggwwwwwwwk"
-    "...............kkgkk......kgggwwwwwwk."
-    "..............kgggggk...kkggggwwwwwk.."
-    ".............kgggggggk.kggggggggggk..."
-    "............kgggggggggkkggggggggkk...."
-    "...........kgggggwwggkggggggggkk......"
-    "...........kggggwwwwkgggggggggk......."
-    "...........kgggwwwwwkgggggggkk........"
-    ".kkk.......kgggwwwwwkggggggkddkkkkkk.."
-    "kwwwk......kgggwwwwwkgggggkddwwwwwwwk."
-    "kwwwwk.....kgggwwwwwwkkkkkdddwwwwwwwk."
-    "kwwwwk.....kgggwwwwwwggkdddddwwwwwwwk."
-    "kwwwwdk....kgggwwwwwwggkkkdddwwwwwwwk."
-    ".kwwwdgkk..kkkkkwwwkkkkk..kkkkkkkkkk.."
-    "..kdddggdkkkggggkwkggggk.............."
-    "..kgggggdggkggggkwkggggk.............."
-    "...kkgggdggkggggkgkggggk.............."
-    ".....kkggggkwwwwkgkwwwwk.............."
-    ".......kkkkkkkkk.k.kkkk..............."};
+static const Layer pinBody0 = {3, 2, 41, 30,
+    "........kkk.............................."
+    ".......kwwwk............................."
+    "......kwwwwk............................."
+    ".....kwwwwwk............................."
+    "....kwwwwwk.............................."
+    "...kgwwwwk..............................."
+    "..kggwwwk................................"
+    "..kggggk................................."
+    "..kggggk................................."
+    ".kdgggk.................................."
+    ".kddddk.k................................"
+    ".kdddkkkgkkk............................."
+    ".kggkgggggggk............................"
+    ".kgkggqqqggggk..........................."
+    ".kkgqqqqqqqgggk.........................."
+    ".kggqqqqqqqggggk........................."
+    ".kgqqqqqqqqqgggkkkkkkk..................."
+    ".kggqqqqqqqgggggggggggkk................."
+    "kgggqqqqqqqgggggggggggggkk..............."
+    "kgggggqqqgggggggggggggggggk.............."
+    "kggggggggggggggggggggggggggk............."
+    ".kgggggggggggggggggggggggggk............."
+    ".kggggggggggggggggggggggggggk............"
+    ".kggggkkkkggggggggggggggkkkkkkk.........."
+    "..kggkggggkggggggggggggkgggggggkkkkk....."
+    "...kgkggggkggggggggggggkgggggggwwwwwkkk.."
+    "....kkggggkggggggggggggkgggggggwwwwwwwwk."
+    ".....kggggkkkgggggggggkkkkkggggwwwwwwwwwk"
+    ".....kwwwwk..kkkkkkkkk.....kkkkkwwwwwwwwk"
+    "......kkkk......................kkkkkkkk."};
 
-static const Layer swatBody1 = {4, 11, 39, 21,
-    "................................kkkk..."
-    "..............................kkwwwwk.."
-    ".................k..........kkwwwwwwk.."
-    "...............kkgkk.......kdwwwwwwwk.."
-    "..............kgggggk....kkddwwwwwwwk.."
-    ".............kgggggggk..kddddwwwwwwk..."
-    "............kgggggggggkkdddddwwwwkk...."
-    "...........kgggggwwggggkddddddddk......"
-    "...........kggggwwwwgggkddddddkk......."
-    "...........kgggwwwwwwkkkkkkkdk........."
-    "...........kgggwwwwwkgggggggkkkkkkk...."
-    "...........kgggwwwwwkggggggggggwwwwkkk."
-    "...........kgggwwwwwkggggggggggwwwwwwwk"
-    ".kkk.......kgggwwwwwkggggggggggwwwwwwwk"
-    "kwwwk......kgggwwwwwwkkkgggggggwwwwwwwk"
-    "kwwwwkk....kkkkkwwwkkkkkkkkkkkkwwwwwwwk"
-    "kwwwwdgkkkkkggggkwkggggk.......kkkkkkk."
-    ".kwwwdggdggkggggkwkggggk..............."
-    ".kwwwdggdggkggggkgkggggk..............."
-    "..kkggggdggkwwwwkgkwwwwk..............."
-    "....kkkkkkkkkkkk.k.kkkk................"};
+static const Layer pinBody1 = {0, 2, 44, 30,
+    ".kkk........................................"
+    "kwwwk......................................."
+    "kwwwk......................................."
+    "kwwwk......................................."
+    "kwwwdk......................................"
+    "kwwwdk......................................"
+    "kwwwdk......................................"
+    ".kggggk....................................."
+    ".kggggk....................................."
+    ".kggggk....................................."
+    "..kdddgk...k................................"
+    "..kdddggkkkgkkk............................."
+    "...kgggkgggggggk............................"
+    "...kggkggqqqggggk..........................."
+    "....kkgqqqqqqqgggk.........................."
+    "....kggqqqqqqqggggk........................."
+    "....kgqqqqqqqqqgggkkkkkkk..................."
+    "....kggqqqqqqqgggggggggggkk................."
+    "...kgggqqqqqqqgggggggggggggkk..............."
+    "...kgggggqqqgggggggggggggggggk.............."
+    "...kggggggggggggggggggggggggggk............."
+    "....kgggggggggggggggggggggggggk............."
+    "....kggggggggggggggggggggggggggk............"
+    "....kggggkkkkggggggggggggggkkkkkkk.........."
+    ".....kggkggggkggggggggggggkgggggggkkkkk....."
+    "......kgkggggkggggggggggggkgggggggwwwwwkkk.."
+    ".......kkggggkggggggggggggkgggggggwwwwwwwwk."
+    "........kggggkkkgggggggggkkkkkggggwwwwwwwwwk"
+    "........kwwwwk..kkkkkkkkk.....kkkkkwwwwwwwwk"
+    ".........kkkk......................kkkkkkkk."};
 
 static const Layer princessFront = {-9, -25, 19, 42,
     ".....AA............"
@@ -868,11 +887,11 @@ static const Frame pounceFrames[] = {
 };
 static const Animation pounceAnimation = {pounceFrames, 2};
 
-static const Frame swatFrames[] = {
-    {&swatBody0, &scarf11, 16, 20, 21, 13, Eyes::wide},
-    {&swatBody1, &scarf11, 16, 20, 21, 13, Eyes::wide},
+static const Frame pinFrames[] = {
+    {&pinBody0, &scarf11, 25, 25, 30, 19, Eyes::wide},
+    {&pinBody1, &scarf11, 25, 25, 30, 20, Eyes::wide},
 };
-static const Animation swatAnimation = {swatFrames, 2};
+static const Animation pinAnimation = {pinFrames, 2};
 
 static const Color creamColors[] = {{'k', 0x7E5C58}, {'g', 0xFFF2DE}, {'q', 0xFAD4A8}, {'d', 0xFAD4A8}, {'w', 0xFFFFFF}, {'p', 0xFFACB6}, {'b', 0x46323A}, {'i', 0x46323A}, {'u', 0x46323A}, {'h', 0xFFFFFF}, {'s', 0x96CEEE}, {'t', 0x6CAAD6}};
 static const Color orangeColors[] = {{'s', 0x96CEEE}, {'t', 0x6CAAD6}, {'h', 0xFFFFFF}, {'k', 0x8A4828}, {'g', 0xF6A65C}, {'q', 0xF6A65C}, {'d', 0xE2863E}, {'w', 0xFCBE7E}, {'p', 0xFA847C}, {'b', 0x462A26}, {'i', 0x462A26}, {'u', 0x462A26}};
@@ -928,7 +947,7 @@ static const Layer sleepLayer = {-2, -6, 5, 5,
     "ZZZZZ"};
 static const Color symbolColors[] = {{'H', 0xFF5C84}, {'W', 0xFFD3DE}, {'Z', 0x8FB4E8}};
 
-enum class State { sit, happy, sleep, walk, run, held, fall, stalk, pounce, swat };
+enum class State { sit, happy, sleep, walk, run, held, fall, stalk, pounce, pin };
 enum class Symbol { none, heart, z };
 
 enum Command {
@@ -1119,11 +1138,11 @@ public:
             x = pounceFrom + (pounceTo - pounceFrom) * t;
             hop = 40 * scale * t * (1 - t);
             if (t >= 1) {
-                if (returning) finishPlay(); else change(State::swat, 0.75);
+                if (returning) finishPlay(); else change(State::pin, 1);
             }
             break;
         }
-        case State::swat:
+        case State::pin:
             settle(area);
             checkCatch();
             break;
@@ -1301,7 +1320,7 @@ private:
             if (pounces == 0 && stateTime < 0.3) return pick(noticeAnimation, 1);
             return pick(stalkAnimation, 8);
         case State::pounce: return pick(pounceAnimation, 6);
-        case State::swat: return pick(swatAnimation, 8);
+        case State::pin: return pick(pinAnimation, 4);
         default: break;
         }
         if (std::fmod(stateTime, 3.5) > 3.3) return pick(blinkAnimation, 1);
@@ -1323,7 +1342,7 @@ private:
         UINT interval = 100;
         if (newState == State::walk || newState == State::run || newState == State::fall ||
             newState == State::pounce) interval = 15;
-        if (newState == State::happy || newState == State::stalk || newState == State::swat) interval = 33;
+        if (newState == State::happy || newState == State::stalk || newState == State::pin) interval = 33;
         lastTick = seconds();
         startTimer(interval);
     }
@@ -1408,7 +1427,7 @@ private:
         POINT mouse;
         if (!GetCursorPos(&mouse)) return;
         double pawX = x + width() / 2 + (facingRight ? 15 : -15) * scale;
-        double pawY = bottom - 10 * scale;
+        double pawY = bottom - 6 * scale;
         if (std::hypot(mouse.x - pawX, mouse.y - pawY) < 14 * scale) caught = true;
     }
 
@@ -1425,7 +1444,7 @@ private:
     }
 
     void chooseNextAction(const RECT& area) {
-        if (state == State::stalk || state == State::swat) {
+        if (state == State::stalk || state == State::pin) {
             if (playEnabled && cursorInReach() && seconds() - lastShake < 1.3) {
                 if (state == State::stalk) pounce(); else change(State::stalk, 0.45);
             } else {
